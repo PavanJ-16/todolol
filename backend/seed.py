@@ -5,6 +5,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 
 from database import SessionLocal, engine
 import models
+from auth import hash_password
 
 models.Base.metadata.create_all(bind=engine)
 
@@ -19,9 +20,27 @@ def seed():
 
         # Users
         users_data = [
-            {"name": "Alice Johnson", "email": "alice@taskflow.com", "avatar_color": "#c0392b"},
-            {"name": "Bob Martinez", "email": "bob@taskflow.com", "avatar_color": "#2980b9"},
-            {"name": "Carol Kim",    "email": "carol@taskflow.com", "avatar_color": "#8e44ad"},
+            {
+                "name": "Alice Johnson",
+                "email": "alice@taskflow.com",
+                "avatar_color": "#c0392b",
+                "role": models.UserRole.manager,
+                "password_hash": hash_password("alice123"),
+            },
+            {
+                "name": "Bob Martinez",
+                "email": "bob@taskflow.com",
+                "avatar_color": "#2980b9",
+                "role": models.UserRole.employee,
+                "password_hash": hash_password("bob123"),
+            },
+            {
+                "name": "Carol Kim",
+                "email": "carol@taskflow.com",
+                "avatar_color": "#8e44ad",
+                "role": models.UserRole.employee,
+                "password_hash": hash_password("carol123"),
+            },
         ]
         users = [models.User(**u) for u in users_data]
         db.add_all(users)

@@ -1,7 +1,7 @@
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel
 from typing import Optional, List
 from datetime import datetime
-from models import TaskStatus
+from models import TaskStatus, UserRole
 
 
 # ─── User Schemas ────────────────────────────────────────────────────────────
@@ -9,11 +9,17 @@ from models import TaskStatus
 class UserBase(BaseModel):
     name: str
     email: str
+    role: UserRole = UserRole.employee
     avatar_color: Optional[str] = "#c0392b"
 
 
 class UserCreate(UserBase):
-    pass
+    password: str
+
+
+class UserLogin(BaseModel):
+    email: str
+    password: str
 
 
 class UserOut(UserBase):
@@ -22,6 +28,10 @@ class UserOut(UserBase):
 
     class Config:
         from_attributes = True
+
+
+class AuthResponse(BaseModel):
+    user: UserOut
 
 
 # ─── Comment Schemas ──────────────────────────────────────────────────────────
@@ -60,9 +70,9 @@ class TaskCreate(TaskBase):
 
 
 class TaskUpdate(BaseModel):
+    status: Optional[TaskStatus] = None
     title: Optional[str] = None
     description: Optional[str] = None
-    status: Optional[TaskStatus] = None
     due_date: Optional[datetime] = None
     assignee_id: Optional[int] = None
 

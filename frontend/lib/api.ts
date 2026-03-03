@@ -1,13 +1,20 @@
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const AUTH_STORAGE_KEY = "taskflow-user";
 
 export type TaskStatus = "todo" | "in-progress" | "done";
+export type UserRole = "manager" | "employee";
 
 export interface User {
   id: number;
   name: string;
   email: string;
+  role: UserRole;
   avatar_color: string;
   created_at: string;
+}
+
+export interface AuthResponse {
+  user: User;
 }
 
 export interface Comment {
@@ -35,8 +42,10 @@ export interface Task {
 }
 
 async function req<T>(path: string, options?: RequestInit): Promise<T> {
+  const storedUser = getStoredUser();
+  const authHeaders = storedUser ? { "x-user-id": String(storedUser.id) } : {};
   const res = await fetch(`${BASE_URL}${path}`, {
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...authHeaders, ...(options?.headers || {}) },
     ...options,
   });
   if (!res.ok) {
@@ -47,9 +56,38 @@ async function req<T>(path: string, options?: RequestInit): Promise<T> {
   return res.json();
 }
 
+export function getStoredUser(): User | null {
+  if (typeof window === "undefined") return null;
+  const raw = window.localStorage.getItem(AUTH_STORAGE_KEY);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as User;
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredUser(user: User) {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(user));
+}
+
+export function clearStoredUser() {
+  if (typeof window === "undefined") return;
+  window.localStorage.removeItem(AUTH_STORAGE_KEY);
+}
+
+export const signup = (data: { name: string; email: string; password: string; role: UserRole; avatar_color?: string }) =>
+  req<AuthResponse>("/auth/signup", { method: "POST", body: JSON.stringify(data) });
+
+export const login = (data: { email: string; password: string }) =>
+  req<AuthResponse>("/auth/login", { method: "POST", body: JSON.stringify(data) });
+
+export const getMe = () => req<AuthResponse>("/auth/me");
+
 // ─── Users ────────────────────────────────────────────────────────────────────
 export const getUsers = () => req<User[]>("/users");
-export const createUser = (data: { name: string; email: string; avatar_color?: string }) =>
+export const createUser = (data: { name: string; email: string; password: string; role: UserRole; avatar_color?: string }) =>
   req<User>("/users", { method: "POST", body: JSON.stringify(data) });
 export const deleteUser = (id: number) => req<void>(`/users/${id}`, { method: "DELETE" });
 
